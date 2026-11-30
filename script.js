@@ -5,7 +5,7 @@
     let selectedCategory = '';
     let isDarkMode = false;
     let searchDebounceTimer = null;
-    let activeSearchController = null;
+    let activeSearchId = 0;
 
     const catWeekBtn = document.getElementById('cat-week-btn');
     const catMonthBtn = document.getElementById('cat-month-btn');
@@ -359,44 +359,129 @@
       waTrackCountFooter.textContent = `${count} TRACK${count > 1 ? 'S' : ''}`;
     }
 
-    async function searchItunesSongs(query) {
-      if (activeSearchController) {
-        activeSearchController.abort();
-      }
-      activeSearchController = new AbortController();
+    function fetchJsonp(url, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        const callbackName = 'wa_jsonp_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const script = document.createElement('script');
+        let isSettled = false;
 
+        const cleanup = () => {
+          if (script.parentNode) {
+            script.parentNode.removeChild(script);
+          }
+          delete window[callbackName];
+        };
+
+        const timer = setTimeout(() => {
+          if (!isSettled) {
+            isSettled = true;
+            cleanup();
+            reject(new Error('JSONP timeout'));
+          }
+        }, timeoutMs);
+
+        window[callbackName] = (data) => {
+          if (!isSettled) {
+            isSettled = true;
+            clearTimeout(timer);
+            cleanup();
+            resolve(data);
+          }
+        };
+
+        const separator = url.includes('?') ? '&' : '?';
+        script.src = `${url}${separator}callback=${callbackName}`;
+        script.async = true;
+        script.onerror = () => {
+          if (!isSettled) {
+            isSettled = true;
+            clearTimeout(timer);
+            cleanup();
+            reject(new Error('JSONP network error'));
+          }
+        };
+
+        document.head.appendChild(script);
+      });
+    }
+
+    async function queryItunesProvider(cleanQuery, country) {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanQuery)}&country=${country}&media=music&entity=song&limit=6`;
+      try {
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.results)) {
+            return data.results.map((item) => ({
+              artistName: item.artistName || 'Unknown Artist',
+              trackName: item.trackName || 'Unknown Track',
+              artworkUrl60: item.artworkUrl60 || ''
+            }));
+          }
+        }
+      } catch (_) {}
+
+      const jsonpData = await fetchJsonp(url);
+      return (jsonpData.results || []).map((item) => ({
+        artistName: item.artistName || 'Unknown Artist',
+        trackName: item.trackName || 'Unknown Track',
+        artworkUrl60: item.artworkUrl60 || ''
+      }));
+    }
+
+    async function queryDeezerProvider(cleanQuery) {
+      const url = `https://api.deezer.com/search?q=${encodeURIComponent(cleanQuery)}&limit=6&output=jsonp`;
+      const jsonpData = await fetchJsonp(url);
+      return (jsonpData.data || []).map((item) => ({
+        artistName: item.artist?.name || 'Unknown Artist',
+        trackName: item.title || 'Unknown Track',
+        artworkUrl60: item.album?.cover_small || item.album?.cover || ''
+      }));
+    }
+
+    async function searchItunesSongs(query) {
+      const searchId = ++activeSearchId;
       searchSpinner.classList.remove('hidden');
 
       try {
         const cleanQuery = query.replace(/\s+/g, ' ').trim();
-        const endpointID = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanQuery)}&country=ID&media=music&entity=song&limit=6`;
-        const responseID = await fetch(endpointID, { signal: activeSearchController.signal });
-        if (!responseID.ok) throw new Error('Gagal mengambil data lagu');
+        let results = [];
+        let hadNetworkError = false;
 
-        const dataID = await responseID.json();
-        let results = dataID.results || [];
+        try {
+          results = await queryItunesProvider(cleanQuery, 'ID');
+          if (results.length === 0) {
+            results = await queryItunesProvider(cleanQuery, 'US');
+          }
+        } catch (_) {
+          hadNetworkError = true;
+        }
 
         if (results.length === 0) {
-          const endpointGlobal = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanQuery)}&country=US&media=music&entity=song&limit=6`;
-          const responseGlobal = await fetch(endpointGlobal, { signal: activeSearchController.signal });
-          if (responseGlobal.ok) {
-            const dataGlobal = await responseGlobal.json();
-            results = dataGlobal.results || [];
+          try {
+            results = await queryDeezerProvider(cleanQuery);
+            hadNetworkError = false;
+          } catch (_) {
+            if (hadNetworkError) {
+              throw new Error('Semua layanan pencarian gagal diakses');
+            }
           }
         }
 
+        if (searchId !== activeSearchId) return;
         renderSearchDropdown(results);
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          searchDropdown.innerHTML = `
-            <div class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
-              Tidak dapat memuat hasil pencarian. Kamu tetap bisa tulis lagu manual di bawah.
-            </div>
-          `;
-          searchDropdown.classList.remove('hidden');
-        }
+      } catch (_) {
+        if (searchId !== activeSearchId) return;
+        searchDropdown.innerHTML = `
+          <div class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
+            Tidak dapat memuat hasil pencarian. Kamu tetap bisa tulis lagu manual di bawah.
+          </div>
+        `;
+        searchDropdown.classList.remove('hidden');
       } finally {
-        searchSpinner.classList.add('hidden');
+        if (searchId === activeSearchId) {
+          searchSpinner.classList.add('hidden');
+        }
       }
     }
 
