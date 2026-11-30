@@ -76,6 +76,7 @@
     }
 
     .wa-titlebar {
+      position: relative;
       height: 36px;
       display: flex;
       align-items: center;
@@ -84,6 +85,8 @@
     }
 
     .wa-gold-lines {
+      position: relative;
+      z-index: 1;
       flex: 1;
       min-width: 24px;
       height: 18px;
@@ -97,8 +100,11 @@
     }
 
     .wa-title-text {
+      position: relative;
+      z-index: 2;
       flex-shrink: 0;
-      padding: 0 6px;
+      background-color: var(--wa-frame-bg);
+      padding: 2px 14px;
       font-family: 'Share Tech Mono', monospace;
       font-size: 24px;
       font-weight: 700;
