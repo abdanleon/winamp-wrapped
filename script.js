@@ -629,14 +629,12 @@
       downloadBtnText.textContent = 'Memproses Gambar HD...';
 
       try {
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
-
-        const dataUrl = await modernScreenshot.domToPng(captureCanvas, {
+        const blob = await modernScreenshot.domToBlob(captureCanvas, {
           width: 1080,
           height: 1920,
-          scale: 1.5,
+          scale: 2,
+          type: 'image/png',
+          quality: 1,
           backgroundColor: '#0E0E15',
           style: {
             transform: 'none',
@@ -646,12 +644,14 @@
           }
         });
 
+        const objectUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.download = `winamp-wrapped-${Date.now()}.png`;
-        link.href = dataUrl;
+        link.href = objectUrl;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
 
         showStatusMessage('Gambar Winamp Wrapped HD berhasil diunduh!', 'info');
       } catch (error) {
