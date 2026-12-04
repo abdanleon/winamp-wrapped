@@ -38,6 +38,15 @@
     const downloadBtn = document.getElementById('download-btn');
     const downloadBtnText = document.getElementById('download-btn-text');
 
+    window.addEventListener("DOMContentLoaded", function () {
+      const storageKey = "browserAlertShown";
+
+      if (!sessionStorage.getItem(storageKey)) {
+        alert("Agar berjalan dengan baik, buka website ini di Chrome atau Safari.");
+        sessionStorage.setItem(storageKey, "true");
+      }
+    });
+
     function generateRandomDurationSeconds() {
       const minSec = 120;
       const maxSec = 299;
