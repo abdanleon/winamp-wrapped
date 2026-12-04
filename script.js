@@ -42,7 +42,7 @@
       const storageKey = "browserAlertShown";
 
       if (!sessionStorage.getItem(storageKey)) {
-        alert("Agar berjalan dengan baik, buka website ini di Chrome atau Safari.");
+        alert("Disarankan membuka website ini di Chrome atau Safari. Jika Anda membuka di in-app browser, ketuk ikon titik tiga di pojok kanan atas, lalu pilih Buka di Chrome atau Buka di browser eksternal.");
         sessionStorage.setItem(storageKey, "true");
       }
     });
