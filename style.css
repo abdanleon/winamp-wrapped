@@ -80,7 +80,7 @@
       height: 36px;
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 10px;
       margin-bottom: 12px;
       isolation: isolate;
     }
@@ -97,6 +97,12 @@
         transparent 3px,
         transparent 6px
       );
+    }
+
+    @media (max-width: 768px) {
+      .wa-gold-lines {
+          background-image: none;
+      }
     }
 
     .wa-title-text {
