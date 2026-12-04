@@ -80,14 +80,12 @@
       height: 36px;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 20px;
       margin-bottom: 12px;
       isolation: isolate;
     }
 
     .wa-gold-lines {
-      position: relative;
-      margin: 0 10px;
       z-index: 1;
       flex: 1 1 0%;
       min-width: 16px;
@@ -102,13 +100,10 @@
     }
 
     .wa-title-text {
-      display: inline-block;
-      position: relative;
+      display: block;
       z-index: 99;
       flex: 0 0 auto;
       background-color: var(--wa-frame-bg);
-      padding: 0;
-      margin: 0;
       font-family: 'Share Tech Mono', monospace;
       font-size: 23px;
       font-weight: 700;
